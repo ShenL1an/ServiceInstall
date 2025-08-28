@@ -1,0 +1,55 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.13.35825.156
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KertzService2F", "KertzService\KertzService2F.csproj", "{74C37020-2CFD-8BB5-A890-3B4B03350E90}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DB", "DB\DB.csproj", "{C1193877-05CA-EE41-D8E4-EF46CB59A360}"
+EndProject
+Project("{54435603-DBB4-11D2-8724-00A0C9A8B90C}") = "KertzSetup2F", "KertzSetup2F\KertzSetup2F.vdproj", "{577A42E2-DECB-FAB7-A19E-30EE12843777}"
+EndProject
+Project("{54435603-DBB4-11D2-8724-00A0C9A8B90C}") = "KertzSetup3F", "KertzSetup3F\KertzSetup3F.vdproj", "{1E44C50D-1437-F47C-244A-C51DA5A202DB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ping9719.IoT", "Ping9719.IoT\Ping9719.IoT.csproj", "{39256E42-E56C-D61B-B884-1E56A195CFB6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ServiceHelper2F", "ServiceHelper\ServiceHelper2F.csproj", "{B7E0C7AB-F03A-207D-941F-2CD2F493E539}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{74C37020-2CFD-8BB5-A890-3B4B03350E90}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{74C37020-2CFD-8BB5-A890-3B4B03350E90}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{74C37020-2CFD-8BB5-A890-3B4B03350E90}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{74C37020-2CFD-8BB5-A890-3B4B03350E90}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C1193877-05CA-EE41-D8E4-EF46CB59A360}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C1193877-05CA-EE41-D8E4-EF46CB59A360}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C1193877-05CA-EE41-D8E4-EF46CB59A360}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C1193877-05CA-EE41-D8E4-EF46CB59A360}.Release|Any CPU.Build.0 = Release|Any CPU
+		{577A42E2-DECB-FAB7-A19E-30EE12843777}.Debug|Any CPU.ActiveCfg = Debug
+		{577A42E2-DECB-FAB7-A19E-30EE12843777}.Debug|Any CPU.Build.0 = Debug
+		{577A42E2-DECB-FAB7-A19E-30EE12843777}.Release|Any CPU.ActiveCfg = Release
+		{577A42E2-DECB-FAB7-A19E-30EE12843777}.Release|Any CPU.Build.0 = Release
+		{1E44C50D-1437-F47C-244A-C51DA5A202DB}.Debug|Any CPU.ActiveCfg = Debug
+		{1E44C50D-1437-F47C-244A-C51DA5A202DB}.Debug|Any CPU.Build.0 = Debug
+		{1E44C50D-1437-F47C-244A-C51DA5A202DB}.Release|Any CPU.ActiveCfg = Release
+		{1E44C50D-1437-F47C-244A-C51DA5A202DB}.Release|Any CPU.Build.0 = Release
+		{39256E42-E56C-D61B-B884-1E56A195CFB6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{39256E42-E56C-D61B-B884-1E56A195CFB6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{39256E42-E56C-D61B-B884-1E56A195CFB6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{39256E42-E56C-D61B-B884-1E56A195CFB6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B7E0C7AB-F03A-207D-941F-2CD2F493E539}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7E0C7AB-F03A-207D-941F-2CD2F493E539}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7E0C7AB-F03A-207D-941F-2CD2F493E539}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7E0C7AB-F03A-207D-941F-2CD2F493E539}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {8596B0A7-53A1-49F2-8B27-473E7928D01D}
+	EndGlobalSection
+EndGlobal
