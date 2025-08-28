@@ -20,6 +20,8 @@ public partial class WiDbContext : DbContext
 
     public virtual DbSet<DDS_MachinePLCMapping> DDS_MachinePLCMapping { get; set; }
 
+    public virtual DbSet<DDS_MachinePMLog> DDS_MachinePMLog { get; set; }
+
     public virtual DbSet<DDS_MachineSignal> DDS_MachineSignal { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -121,6 +123,56 @@ public partial class WiDbContext : DbContext
             entity.Property(e => e.testTrigger)
                 .HasMaxLength(20)
                 .HasDefaultValue("0");
+        });
+
+        modelBuilder.Entity<DDS_MachinePMLog>(entity =>
+        {
+            entity.HasKey(e => new { e.compid, e.siteid, e.MachineID, e.Createdate }).HasName("PK__DDS_Mach__C2C3EAFE95DBC4E9");
+
+            entity.ToTable(tb => tb.HasComment("科治機台換水紀錄表"));
+
+            entity.Property(e => e.compid)
+                .HasMaxLength(10)
+                .HasDefaultValue("")
+                .HasComment("所屬公司");
+            entity.Property(e => e.siteid)
+                .HasMaxLength(50)
+                .HasDefaultValue("")
+                .HasComment("所屬廠別");
+            entity.Property(e => e.MachineID)
+                .HasMaxLength(100)
+                .HasDefaultValue("")
+                .HasComment("機台代碼");
+            entity.Property(e => e.Createdate)
+                .HasDefaultValueSql("(getdate())")
+                .HasComment("建立時間");
+            entity.Property(e => e.EndTime)
+                .HasDefaultValue(new DateTime(1900, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified))
+                .HasComment("結束時間");
+            entity.Property(e => e.MachineName)
+                .HasMaxLength(150)
+                .HasDefaultValue("")
+                .HasComment("機台名稱");
+            entity.Property(e => e.StartTime)
+                .HasDefaultValueSql("(getdate())")
+                .HasComment("開始時間");
+            entity.Property(e => e.currentValue)
+                .HasComment("現在值")
+                .HasColumnType("decimal(15, 4)");
+            entity.Property(e => e.deptid)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("部門代碼(樓層)");
+            entity.Property(e => e.maxValue)
+                .HasComment("最大值")
+                .HasColumnType("decimal(15, 4)");
+            entity.Property(e => e.minValue)
+                .HasComment("最小值")
+                .HasColumnType("decimal(15, 4)");
+            entity.Property(e => e.prodlineid)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("線別");
         });
 
         modelBuilder.Entity<DDS_MachineSignal>(entity =>

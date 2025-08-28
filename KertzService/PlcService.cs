@@ -206,6 +206,8 @@ namespace KertzService2F
                     // =========================
                     List<DDS_InsertToPLCLog> insertToPlcData;
                     List<DDS_MachinePLCMapping> mapping;
+                    List<DDS_MachinePLCMapping> mappingForPM;
+                    List<DDS_MachinePMLog> pmLog;
                     using (var transaction = DB.Database.BeginTransaction(System.Data.IsolationLevel.ReadUncommitted))
                     {
                         // 取出需要更新進 PLC 的最新資料
@@ -216,27 +218,55 @@ namespace KertzService2F
                                                 .ToList();
 
                         // 取得要更新的機台 ID
-                        var machineIDList = insertToPlcData.Select(x => x.MachineID).ToList();
+                        var machineIDList = insertToPlcData.Select(x => x.MachineID.Trim()).ToList();
 
-                        // 從 Mapping 表取出相關點位
-                        mapping = DB.DDS_MachinePLCMapping
-                                        .Where(x => machineIDList.Contains(x.MachineID))
-                                        .ToList();
-                       
+                        // 拿出全部機台mapping的資料
+                        var allMap = DB.DDS_MachinePLCMapping.ToList();
+
+                        // 從 Mapping 表取出要更新上下限的機台的相關點位
+                        mapping = allMap.Where(x => machineIDList.Contains(x.MachineID.Trim())).ToList();
+
+                        // 取得機台換水資訊
+                        pmLog = DB.DDS_MachinePMLog.Where(x => x.compid == compid && x.siteid == siteid && x.deptid == deptid)
+                                                   .GroupBy(x => x.MachineID)
+                                                   .Select(g => g.OrderByDescending(x => x.Createdate).First())
+                                                   .ToList();
+                        // 取得有換水資訊的機台編號
+                        var pmMachineIDList = pmLog.Select(x => x.MachineID.Trim()).ToList();
+
+                        // 拿編號去mapping表拿資料
+                        mappingForPM = allMap.Where(x => pmMachineIDList.Contains(x.MachineID.Trim())).ToList();
+
                         transaction.Commit();
+                    }
+
+                    // 組合換水用的資料
+                    var pmInfo = (from pm in pmLog
+                                  join map in mappingForPM on pm.MachineID.Trim() equals map.MachineID.Trim()
+                                  select new
+                                  {
+                                      MachineID = pm.MachineID,
+                                      addressOfPM = map.isPM,
+                                      pmValueInsertToPlc = pm.EndTime == new DateTime(1900, 1, 1),
+                                  }).ToList();
+
+                    // 控制燈號的迴圈
+                    foreach(var item in pmInfo)
+                    {
+                        client.Write(item.addressOfPM, item.pmValueInsertToPlc);
                     }
 
                     // 組合資料方便後續迴圈處理(這邊已經是在記憶體內了，不用包在nolock查詢也可以)
                     var combineInfo = (from ITP in insertToPlcData
-                                       join map in mapping
-                                       on ITP.MachineID.Trim() equals map.MachineID.Trim()
+                                       join map in mapping on ITP.MachineID.Trim() equals map.MachineID.Trim()
+                                       join pm in pmLog on map.MachineID.Trim() equals pm.MachineID.Trim()
                                        select new
                                        {
                                            addressOfMaxValue = map.maxValue,
                                            addressOfMinValue = map.minValue,
-                                           addressOfTest = map.testTrigger,
+                                           addressOfTest = map.testTrigger,                                          
                                            maxValueInsertToPlc = ITP.maxValue,
-                                           minValueInsertToPlc = ITP.minValue,
+                                           minValueInsertToPlc = ITP.minValue,                                           
                                            machineId = ITP.MachineID,
                                            testTrigger = ITP.testTrigger,
                                            createDate = ITP.createdate
