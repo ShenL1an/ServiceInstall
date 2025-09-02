@@ -26,7 +26,7 @@ public partial class WiDbContext : DbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 #warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseSqlServer("Data Source=Lian\\MSSQLSERVER01;Initial Catalog=WeyiDFS;User ID=sa;Password=P@ssw0rd;Encrypt=False");
+        => optionsBuilder.UseSqlServer("Data Source=DESKTOP-4GIM65V\\MSSQL2022;Initial Catalog=WeyiDFS;User ID=sa;Password=P@ssw0rd;Encrypt=False");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -63,6 +63,10 @@ public partial class WiDbContext : DbContext
                 .HasMaxLength(30)
                 .HasDefaultValue("")
                 .HasComment("部門代碼(樓層)");
+            entity.Property(e => e.isPM)
+                .HasMaxLength(10)
+                .HasDefaultValue("")
+                .HasComment("換水狀態");
             entity.Property(e => e.maxValue)
                 .HasComment("上限值")
                 .HasColumnType("decimal(15, 4)");
@@ -73,6 +77,7 @@ public partial class WiDbContext : DbContext
                 .HasMaxLength(30)
                 .HasDefaultValue("")
                 .HasComment("線別");
+            entity.Property(e => e.testTrigger).HasComment("測試用");
             entity.Property(e => e.updated)
                 .HasMaxLength(10)
                 .HasDefaultValue("N")

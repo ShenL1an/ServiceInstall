@@ -68,5 +68,13 @@ public partial class DDS_InsertToPLCLog
     /// </summary>
     public DateTime updatedTime { get; set; }
 
+    /// <summary>
+    /// 測試用
+    /// </summary>
     public int testTrigger { get; set; }
+
+    /// <summary>
+    /// 換水狀態
+    /// </summary>
+    public string isPM { get; set; } = null!;
 }

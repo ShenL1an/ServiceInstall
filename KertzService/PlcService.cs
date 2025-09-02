@@ -3,6 +3,7 @@ using KertzService2F.common;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Ping9719.IoT;
 using Ping9719.IoT.PLC;
 using System;
@@ -207,7 +208,7 @@ namespace KertzService2F
                     List<DDS_InsertToPLCLog> insertToPlcData;
                     List<DDS_MachinePLCMapping> mapping;
                     List<DDS_MachinePLCMapping> mappingForPM;
-                    List<DDS_MachinePMLog> pmLog;
+                    List<DDS_InsertToPLCLog> pmLog;
                     using (var transaction = DB.Database.BeginTransaction(System.Data.IsolationLevel.ReadUncommitted))
                     {
                         // 取出需要更新進 PLC 的最新資料
@@ -227,10 +228,8 @@ namespace KertzService2F
                         mapping = allMap.Where(x => machineIDList.Contains(x.MachineID.Trim())).ToList();
 
                         // 取得機台換水資訊
-                        pmLog = DB.DDS_MachinePMLog.Where(x => x.compid == compid && x.siteid == siteid && x.deptid == deptid)
-                                                   .GroupBy(x => x.MachineID)
-                                                   .Select(g => g.OrderByDescending(x => x.Createdate).First())
-                                                   .ToList();
+                        pmLog = DB.DDS_InsertToPLCLog.Where(x => x.compid == compid && x.siteid == siteid && x.deptid == deptid && x.isPM != "").ToList();
+                        
                         // 取得有換水資訊的機台編號
                         var pmMachineIDList = pmLog.Select(x => x.MachineID.Trim()).ToList();
 
@@ -247,14 +246,17 @@ namespace KertzService2F
                                   {
                                       MachineID = pm.MachineID,
                                       addressOfPM = map.isPM,
-                                      pmValueInsertToPlc = pm.EndTime == new DateTime(1900, 1, 1),
+                                      valueOfisPM = pm.isPM == "S" ? true : false
                                   }).ToList();
 
                     // 控制燈號的迴圈
                     foreach(var item in pmInfo)
                     {
-                        client.Write(item.addressOfPM, item.pmValueInsertToPlc);
+                        client.Write(item.addressOfPM, item.valueOfisPM);                        
                     }
+
+                    //跑完後把"控制是否換水中的燈號"的資料刪掉
+                    DB.RemoveRange(pmLog);
 
                     // 組合資料方便後續迴圈處理(這邊已經是在記憶體內了，不用包在nolock查詢也可以)
                     var combineInfo = (from ITP in insertToPlcData
@@ -286,7 +288,7 @@ namespace KertzService2F
                         {
                             client.Write<Int16>(item.addressOfTest, (short)item.testTrigger);
                         }
-                        var updateData = insertToPlcData.Where(x => x.MachineID.Trim() == item.machineId.Trim()).FirstOrDefault();
+                        var updateData = insertToPlcData.Where(x => x.MachineID.Trim() == item.machineId.Trim() && x.isPM == "").FirstOrDefault();
                         if (updateData != null)
                         {
                             updateData.updated = "Y";
@@ -299,7 +301,7 @@ namespace KertzService2F
                     var allData = DB.DDS_InsertToPLCLog
                         .Where(x => x.compid == compid
                                  && x.siteid == siteid
-                                 && x.deptid == "02"
+                                 && x.deptid == deptid
                                  && x.updated == "N")
                         .ToList();
 
@@ -311,9 +313,10 @@ namespace KertzService2F
                     var oldDataToDelete = allData
                         .Where(x => x.compid == compid
                                  && x.siteid == siteid
-                                 && x.deptid == "02"
+                                 && x.deptid == deptid
                                  && x.updated == "N"
                                  && x.testTrigger == 0
+                                 && x.isPM == ""
                                  && latestPerMachine.ContainsKey(x.MachineID)
                                  && x.createdate < latestPerMachine[x.MachineID])
                         .ToList();
@@ -323,7 +326,7 @@ namespace KertzService2F
                     var testTriggerToDelete = allData
                         .Where(x => x.compid == compid
                                  && x.siteid == siteid
-                                 && x.deptid == "02"
+                                 && x.deptid == deptid
                                  && x.testTrigger == 1
                                  && latestPerMachine.ContainsKey(x.MachineID)
                                  && x.createdate == latestPerMachine[x.MachineID])
