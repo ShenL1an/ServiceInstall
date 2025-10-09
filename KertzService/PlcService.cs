@@ -63,7 +63,7 @@ namespace KertzService2F
             if(!Connect())
             {
                 return "連線失敗，沒有進行讀取";
-            }         
+            }
             try
             {
                 using(DBCT DB = new DBCT(_connectionString))
@@ -71,9 +71,10 @@ namespace KertzService2F
                     string compid = _config.GetValue<string>("SystemSettings:Compid") ?? "null";
                     string siteid = _config.GetValue<string>("SystemSettings:Siteid") ?? "null";
                     string deptid = _config.GetValue<string>("SystemSettings:DeptId") ?? "null";
+                    string level = _config.GetValue<string>("SystemSettings:Level") ?? "null"; // 只是為了批次更新storageTime時用的
                     bool seeCost = _config.GetValue<bool>("LogSettings:SeeAllCost");
                     bool whenDiff = _config.GetValue<bool>("LogSettings:WriteDbWhenDiff");
-                  
+
                     // =========================
                     // 1️.資料庫讀取 (NOLOCK)
                     // =========================
@@ -83,15 +84,18 @@ namespace KertzService2F
                     var swDbRead = System.Diagnostics.Stopwatch.StartNew();
                     using (var transaction = DB.Database.BeginTransaction(System.Data.IsolationLevel.ReadUncommitted))
                     {
-                        mapping = DB.DDS_MachinePLCMapping
-                                    .Where(x => x.compid == compid && x.siteid == siteid && x.deptid == deptid)
-                                    .ToList();
+                        var machineIds = DB.Mrp_Machine
+                            .Where(x => x.compid == compid && x.siteid == siteid && x.deptid.StartsWith(deptid)) // 科治的樓層還有細分，但前墜不會變
+                            .Select(x => x.machineid.Trim())
+                            .ToList();
 
-                        var machineIDList = mapping.Select(x => x.MachineID).ToList();
+                        mapping = DB.DDS_MachinePLCMapping
+                            .Where(x => machineIds.Contains(x.MachineID.Trim()))
+                            .ToList();
 
                         signal = DB.DDS_MachineSignal
-                                    .Where(x => machineIDList.Contains(x.MachineID))
-                                    .ToList();
+                            .Where(x => machineIds.Contains(x.MachineID.Trim()))
+                            .ToList();
 
                         transaction.Commit(); // NOLOCK 讀取完成
                     }
@@ -170,10 +174,8 @@ namespace KertzService2F
                     UPDATE [DDS_MachineSignal]
                     SET StorageTime = GETDATE()
                     WHERE MachineID LIKE @prefix";
-
-                    string deptidForDB = deptid.TrimStart('0'); // 對deptID處理一下，這樣上面的更新like才能用，不然signal表中沒有欄位可以比較
-
-                    DB.Database.ExecuteSqlRaw(updateStr, new SqlParameter("@prefix", deptidForDB + "%"));
+                   
+                    DB.Database.ExecuteSqlRaw(updateStr, new SqlParameter("@prefix", level + "%"));
                     swUpdate.Stop();
                     if(seeCost)
                     {
@@ -185,7 +187,8 @@ namespace KertzService2F
             }
             catch(Exception ex)
             {
-                return "在ReadValue階段發生錯誤";
+                _logger.LogError(ex.InnerException.Message);
+                return $"在ReadValue階段發生錯誤: {ex.Message}";
             }
         }
         public string WriteValue()
@@ -193,7 +196,7 @@ namespace KertzService2F
             if(!Connect())
             {
                 return "連線失敗，沒有進行寫入";
-            }         
+            }   
             try
             {
                 using(DBCT DB = new DBCT(_connectionString))
@@ -211,32 +214,38 @@ namespace KertzService2F
                     List<DDS_InsertToPLCLog> pmLog;
                     using (var transaction = DB.Database.BeginTransaction(System.Data.IsolationLevel.ReadUncommitted))
                     {
-                        // 取出需要更新進 PLC 的最新資料
+                        // Step 1️ 取得該程式所有機台 MachineID
+                        var machineIdList = DB.Mrp_Machine
+                            .Where(x => x.compid == compid && x.siteid == siteid && x.deptid.StartsWith(deptid)) // 科治的樓層還有細分，但前墜不會變
+                            .Select(x => x.machineid.Trim())
+                            .ToList();
+
+                        // Step 2️ 取出該部門下需要更新進 PLC 的最新資料
                         insertToPlcData = DB.DDS_InsertToPLCLog
-                                                .Where(x => x.compid == compid && x.siteid == siteid && x.deptid == deptid && x.updated == "N")
-                                                .GroupBy(x => x.MachineID)
-                                                .Select(g => g.OrderByDescending(x => x.createdate).First())
-                                                .ToList();
+                            .Where(x => machineIdList.Contains(x.MachineID.Trim()) &&x.updated == "N")
+                            .GroupBy(x => x.MachineID)
+                            .Select(g => g.OrderByDescending(x => x.createdate).First())
+                            .ToList();
 
-                        // 取得要更新的機台 ID
-                        var machineIDList = insertToPlcData.Select(x => x.MachineID.Trim()).ToList();
+                        // Step 3️ 拿出所有該部門機台對應的 Mapping 資料
+                        mapping = DB.DDS_MachinePLCMapping
+                            .Where(x => machineIdList.Contains(x.MachineID.Trim()))
+                            .ToList();
 
-                        // 拿出全部機台mapping的資料
-                        var allMap = DB.DDS_MachinePLCMapping.ToList();
+                        // Step 4️ 取得機台換水(PM)資訊
+                        pmLog = DB.DDS_InsertToPLCLog
+                            .Where(x => machineIdList.Contains(x.MachineID.Trim()) && x.isPM != "")
+                            .ToList();
 
-                        // 從 Mapping 表取出要更新上下限的機台的相關點位
-                        mapping = allMap.Where(x => machineIDList.Contains(x.MachineID.Trim())).ToList();
+                        // Step 5️ 取出有換水資訊的機台編號
+                        var pmMachineIdList = pmLog.Select(x => x.MachineID.Trim()).Distinct().ToList();
 
-                        // 取得機台換水資訊
-                        pmLog = DB.DDS_InsertToPLCLog.Where(x => x.compid == compid && x.siteid == siteid && x.deptid == deptid && x.isPM != "").ToList();
-                        
-                        // 取得有換水資訊的機台編號
-                        var pmMachineIDList = pmLog.Select(x => x.MachineID.Trim()).ToList();
+                        // Step 6️ 取出這些有換水資訊的機台的對應 Mapping
+                        mappingForPM = mapping
+                            .Where(x => pmMachineIdList.Contains(x.MachineID.Trim()))
+                            .ToList();
 
-                        // 拿編號去mapping表拿資料
-                        mappingForPM = allMap.Where(x => pmMachineIDList.Contains(x.MachineID.Trim())).ToList();
-
-                        transaction.Commit();
+                        transaction.Commit(); // NOLOCK 讀取完成
                     }
 
                     // 組合換水用的資料
@@ -261,7 +270,6 @@ namespace KertzService2F
                     // 組合資料方便後續迴圈處理(這邊已經是在記憶體內了，不用包在nolock查詢也可以)
                     var combineInfo = (from ITP in insertToPlcData
                                        join map in mapping on ITP.MachineID.Trim() equals map.MachineID.Trim()
-                                       join pm in pmLog on map.MachineID.Trim() equals pm.MachineID.Trim()
                                        select new
                                        {
                                            addressOfMaxValue = map.maxValue,

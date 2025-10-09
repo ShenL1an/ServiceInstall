@@ -48,7 +48,7 @@ namespace KertzService2F
                     else if (result.Contains("完成") && EnableTimeLogging)
                         _logger.LogInformation("讀取完成，耗時: {time} 秒\n", sw.Elapsed.TotalSeconds.ToString("F4")); // 只有成功才要計耗時                     
                     else if (result.Contains("錯誤"))
-                        _logger.LogError("在讀取階段遭遇錯誤\n");
+                        _logger.LogError($"在讀取階段遭遇錯誤\n詳細訊息: {result}\n");
 
                     await Task.Delay(readDelay, stoppingToken);
                 }

@@ -24,9 +24,11 @@ public partial class WiDbContext : DbContext
 
     public virtual DbSet<DDS_MachineSignal> DDS_MachineSignal { get; set; }
 
+    public virtual DbSet<Mrp_Machine> Mrp_Machine { get; set; }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 #warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseSqlServer("Data Source=DESKTOP-4GIM65V\\MSSQL2022;Initial Catalog=WeyiDFS;User ID=sa;Password=P@ssw0rd;Encrypt=False");
+        => optionsBuilder.UseSqlServer("Data Source=Lian\\MSSQLSERVER01;Initial Catalog=WeyiDFS;User ID=sa;Password=P@ssw0rd;Encrypt=False");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -65,8 +67,8 @@ public partial class WiDbContext : DbContext
                 .HasComment("部門代碼(樓層)");
             entity.Property(e => e.isPM)
                 .HasMaxLength(10)
-                .HasDefaultValue("")
-                .HasComment("換水狀態");
+                .IsUnicode(false)
+                .HasDefaultValue("");
             entity.Property(e => e.maxValue)
                 .HasComment("上限值")
                 .HasColumnType("decimal(15, 4)");
@@ -77,7 +79,6 @@ public partial class WiDbContext : DbContext
                 .HasMaxLength(30)
                 .HasDefaultValue("")
                 .HasComment("線別");
-            entity.Property(e => e.testTrigger).HasComment("測試用");
             entity.Property(e => e.updated)
                 .HasMaxLength(10)
                 .HasDefaultValue("N")
@@ -134,7 +135,12 @@ public partial class WiDbContext : DbContext
         {
             entity.HasKey(e => new { e.compid, e.siteid, e.MachineID, e.Createdate }).HasName("PK__DDS_Mach__C2C3EAFE95DBC4E9");
 
-            entity.ToTable(tb => tb.HasComment("科治機台換水紀錄表"));
+            entity.ToTable(tb =>
+                {
+                    tb.HasComment("科治機台換水紀錄表");
+                    tb.HasTrigger("DDS_MachinePMLog_Insert");
+                    tb.HasTrigger("DDS_MachinePMLog_Update");
+                });
 
             entity.Property(e => e.compid)
                 .HasMaxLength(10)
@@ -207,6 +213,137 @@ public partial class WiDbContext : DbContext
             entity.Property(e => e.Value)
                 .HasMaxLength(250)
                 .HasComment("訊號值");
+        });
+
+        modelBuilder.Entity<Mrp_Machine>(entity =>
+        {
+            entity.HasKey(e => new { e.compid, e.siteid, e.machineid }).HasName("PK__Mrp_Mach__343EB7B66E01572D");
+
+            entity.ToTable(tb => tb.HasComment("機台資料設定"));
+
+            entity.Property(e => e.compid)
+                .HasMaxLength(10)
+                .HasDefaultValue("")
+                .HasComment("所屬公司");
+            entity.Property(e => e.siteid)
+                .HasMaxLength(10)
+                .HasDefaultValue("")
+                .HasComment("所屬廠別");
+            entity.Property(e => e.machineid)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("機台代碼");
+            entity.Property(e => e.active)
+                .HasMaxLength(1)
+                .HasDefaultValue("N")
+                .HasComment("啟用狀態");
+            entity.Property(e => e.assetnum)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("資產編號");
+            entity.Property(e => e.counttype)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("計數類型");
+            entity.Property(e => e.createdate)
+                .HasDefaultValueSql("(getdate())")
+                .HasComment("建立日期")
+                .HasColumnType("datetime");
+            entity.Property(e => e.createuser)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("建立者");
+            entity.Property(e => e.deptid)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("部門代碼");
+            entity.Property(e => e.empid)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("管理人員代碼");
+            entity.Property(e => e.empname)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("管理人員名稱");
+            entity.Property(e => e.exptqty)
+                .HasComment("預計數量")
+                .HasColumnType("decimal(15, 4)");
+            entity.Property(e => e.goodid)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("品號");
+            entity.Property(e => e.isdrum)
+                .HasMaxLength(1)
+                .HasDefaultValue("N")
+                .HasComment("瓶頸機台");
+            entity.Property(e => e.label)
+                .HasMaxLength(500)
+                .HasDefaultValue("")
+                .HasComment("廠牌");
+            entity.Property(e => e.leadtime).HasComment("開始生產分鐘數");
+            entity.Property(e => e.linktype)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("連線類型");
+            entity.Property(e => e.machinename)
+                .HasMaxLength(50)
+                .HasDefaultValue("")
+                .HasComment("機台名稱");
+            entity.Property(e => e.machinetype)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("機台類型");
+            entity.Property(e => e.memo)
+                .HasMaxLength(500)
+                .HasDefaultValue("")
+                .HasComment("備註");
+            entity.Property(e => e.modifydate)
+                .HasDefaultValueSql("(getdate())")
+                .HasComment("修改日期")
+                .HasColumnType("datetime");
+            entity.Property(e => e.modifyuser)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("修改者");
+            entity.Property(e => e.mono)
+                .HasMaxLength(20)
+                .HasDefaultValue("")
+                .HasComment("製令單號");
+            entity.Property(e => e.normaltarget)
+                .HasMaxLength(30)
+                .HasDefaultValue("");
+            entity.Property(e => e.overtimetarget)
+                .HasMaxLength(30)
+                .HasDefaultValue("");
+            entity.Property(e => e.picname)
+                .HasMaxLength(500)
+                .HasDefaultValue("")
+                .HasComment("圖片原始名稱");
+            entity.Property(e => e.picnamenew)
+                .HasMaxLength(50)
+                .HasDefaultValue("")
+                .HasComment("圖片編碼名稱");
+            entity.Property(e => e.picpath)
+                .HasMaxLength(1000)
+                .HasDefaultValue("")
+                .HasComment("圖片路徑");
+            entity.Property(e => e.picsize).HasComment("圖片大小(KB)");
+            entity.Property(e => e.placeid)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("場所代碼");
+            entity.Property(e => e.processtype)
+                .HasMaxLength(30)
+                .HasDefaultValue("")
+                .HasComment("流程類型");
+            entity.Property(e => e.relationmachineid)
+                .HasMaxLength(50)
+                .HasDefaultValue("")
+                .HasComment("對應外接系統的機台編號");
+            entity.Property(e => e.starttime)
+                .HasMaxLength(5)
+                .HasDefaultValue("")
+                .HasComment("開機時間");
         });
 
         OnModelCreatingPartial(modelBuilder);
